@@ -28,3 +28,32 @@ self.addEventListener('fetch', (e) => {
       ),
   );
 });
+
+// Meldingen (v0.59.0): de server stuurt een lege push als je aan de beurt bent in een online spel.
+self.addEventListener('push', (e) => {
+  const nl = (self.navigator?.language || 'nl').toLowerCase().startsWith('nl');
+  e.waitUntil(
+    self.registration.showNotification('Hexland', {
+      body: nl ? 'Je bent aan de beurt in een online spel.' : "It's your turn in an online game.",
+      icon: 'icon-192.png',
+      badge: 'favicon-32.png',
+      tag: 'hexland-turn',
+      renotify: true,
+    }),
+  );
+});
+
+// Tik op de melding: het spel openen (of naar voren halen) met de lijst Online.
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      const open = list.find((c) => new URL(c.url).origin === location.origin);
+      if (open) {
+        open.postMessage({ hexland: 'online' });
+        return open.focus();
+      }
+      return self.clients.openWindow('./?online=1');
+    }),
+  );
+});
